@@ -7,7 +7,9 @@ import { toNextJsHandler } from "better-auth/next-js";
 // auth instance if the topology closed) before handling each request.
 async function handle(request) {
   const auth = await getAuth();
-  return toNextJsHandler(auth.handler)(request);
+  const handlers = toNextJsHandler(auth.handler);
+  const handler = request.method === "POST" ? handlers.POST : handlers.GET;
+  return handler(request);
 }
 
 export const GET = handle;
