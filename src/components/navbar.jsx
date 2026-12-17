@@ -44,9 +44,8 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          <Link href="/browse" className="btn-ghost">Browse Pizzas</Link>
-          <Link href="/browse?category=Chotpoti" className="btn-ghost">Chotpoti</Link>
-          <Link href="/browse?category=Fuska" className="btn-ghost">Fuska</Link>
+          <Link href="/" className="btn-ghost">Home</Link>
+          <Link href="/browse" className="btn-ghost">Browse All</Link>
           {user && (
             <Link href="/dashboard" className="btn-ghost">
               <LayoutDashboard className="h-4 w-4" /> Dashboard
