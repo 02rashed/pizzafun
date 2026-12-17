@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins";
 import { APIError } from "better-auth/api";
-import { db, mongoClient } from "./mongodb";
+import { db, mongoClient, ensureMongoEntry } from "./mongodb";
 
 // Better Auth lives ONLY in this Next.js application. The Express backend
 // has no Better Auth code; it verifies the JWTs minted by the JWT plugin
@@ -11,11 +11,12 @@ const baseURL = (
   process.env.BETTER_AUTH_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
   "http://localhost:3000"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 const ALLOWED_SIGNUP_ROLES = ["user", "vendor"];
 
-export const auth = betterAuth({
+function buildAuth(db, mongoClient) {
+  return betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: mongodbAdapter(db, { client: mongoClient }),
@@ -89,4 +90,24 @@ export const auth = betterAuth({
       },
     }),
   ],
-});
+  });
+}
+
+export const auth = buildAuth(db, mongoClient);
+
+// Serverless-safe accessor: verifies the Mongo entry is alive (replacing
+// the client if its topology closed) and rebuilds the Better Auth instance
+// whenever the underlying Mongo entry changed. Without this, one failed
+// cold-start connect poisons the warm instance forever
+// (MongoTopologyClosedError on every auth request).
+let cachedAuth = null;
+let cachedEntry = null;
+
+export async function getAuth() {
+  const entry = await ensureMongoEntry();
+  if (!cachedAuth || cachedEntry !== entry) {
+    cachedAuth = buildAuth(entry.db, entry.client);
+    cachedEntry = entry;
+  }
+  return cachedAuth;
+}
